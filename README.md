@@ -328,6 +328,31 @@ failure mode.
 
 ---
 
+## Proof it runs — Playwright screenshots
+
+Seven full-page screenshots in [`screenshots/`](./screenshots) are captured
+automatically by [`scripts/capture_screenshots.py`](./scripts/capture_screenshots.py)
+against the live local app. Each scenario shows the question, the model's
+answer with `[N]` citations, retrieved sources with cosine scores, and both
+validation panels.
+
+| Scenario | Screenshot |
+| -------- | ---------- |
+| Grounded answer — diabetes risk factors | [`02_diabetes_risk.png`](./screenshots/02_diabetes_risk.png) |
+| Grounded answer — LDL vs HDL            | [`03_cholesterol_ldl_hdl.png`](./screenshots/03_cholesterol_ldl_hdl.png) |
+| Grounded answer — stage 2 hypertension  | [`04_hypertension_stage2.png`](./screenshots/04_hypertension_stage2.png) |
+| Grounded answer — asthma quick relief   | [`05_asthma_quick_relief.png`](./screenshots/05_asthma_quick_relief.png) |
+| Grounded answer — severe COVID-19 treatment | [`06_covid_severe.png`](./screenshots/06_covid_severe.png) |
+| **Abstention** — out-of-scope question  | [`07_out_of_scope.png`](./screenshots/07_out_of_scope.png) |
+
+Reproduce them yourself:
+
+```bash
+uvicorn app:app --port 8765 &
+pip install playwright && python -m playwright install chromium
+python scripts/capture_screenshots.py
+```
+
 ## Slide deck
 
 Open [`slides.html`](./slides.html) in any browser for a 10-slide deck
