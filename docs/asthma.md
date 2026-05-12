@@ -1,0 +1,11 @@
+# Asthma
+
+Asthma is a chronic inflammatory disease of the airways characterized by recurrent episodes of wheezing, breathlessness, chest tightness, and coughing. During an asthma episode, the lining of the airways becomes swollen and inflamed, the muscles around the airways tighten, and excess mucus is produced, narrowing the airways and making it difficult to breathe. Asthma affects approximately 25 million people in the United States, including 5 million children.
+
+Common asthma triggers include airborne allergens such as pollen, dust mites, mold spores, pet dander, and cockroach particles. Other triggers include respiratory infections, cold air, physical activity, air pollutants, tobacco smoke, certain medications including aspirin and beta blockers, strong emotions and stress, and sulfites in foods and beverages. Identifying and avoiding individual triggers is a key component of asthma management.
+
+Asthma is diagnosed through a combination of medical history, physical examination, and lung function tests. Spirometry measures how much air a person can exhale and how quickly, while peak flow meters measure how hard a person can breathe out. A methacholine challenge test or exercise challenge test may be used when initial results are normal but asthma is still suspected.
+
+Treatment falls into two categories: quick-relief medications and long-term control medications. Quick-relief medications include short-acting beta agonists (SABAs) such as albuterol, which relax airway muscles within minutes. Long-term control medications include inhaled corticosteroids such as fluticasone and budesonide, long-acting beta agonists (LABAs), leukotriene modifiers such as montelukast, and biologics such as omalizumab for severe allergic asthma.
+
+Severe asthma attacks can be life-threatening and require emergency care. Warning signs include severe shortness of breath, inability to speak in full sentences, retractions of the chest muscles when breathing, peak flow readings below 50 percent of personal best, and no improvement after using a rescue inhaler. People with asthma should work with their healthcare provider to create an asthma action plan that outlines daily management and steps to take during an attack.

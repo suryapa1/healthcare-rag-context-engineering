@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Healthcare RAG Demo</title>
+<style>
+  :root {
+    --bg:#0f172a; --panel:#1e293b; --ink:#e2e8f0; --muted:#94a3b8;
+    --good:#22c55e; --bad:#ef4444; --warn:#f59e0b; --accent:#38bdf8;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:24px 32px; border-bottom:1px solid #334155; }
+  h1 { margin:0; font-size:20px; }
+  .sub { color:var(--muted); font-size:13px; margin-top:4px; }
+  main { max-width:980px; margin:0 auto; padding:24px 32px; }
+  .ask-row { display:flex; gap:8px; margin-bottom:16px; }
+  input[type=text] {
+    flex:1; padding:12px 14px; border-radius:8px; border:1px solid #334155;
+    background:var(--panel); color:var(--ink); font-size:15px;
+  }
+  button {
+    padding:12px 18px; border-radius:8px; border:0;
+    background:var(--accent); color:#0f172a; font-weight:600; cursor:pointer;
+  }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .examples { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:24px; }
+  .examples button {
+    background:#334155; color:var(--ink); font-weight:400; font-size:12px;
+    padding:6px 10px;
+  }
+  .card { background:var(--panel); border:1px solid #334155; border-radius:10px; padding:18px; margin-bottom:14px; }
+  .card h3 { margin:0 0 10px; font-size:13px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+  .answer { font-size:15px; line-height:1.6; }
+  .badge { display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600; }
+  .badge.good { background:rgba(34,197,94,.15); color:var(--good); }
+  .badge.bad  { background:rgba(239,68,68,.15); color:var(--bad); }
+  .badge.warn { background:rgba(245,158,11,.15); color:var(--warn); }
+  .source { border-left:3px solid var(--accent); padding:8px 12px; margin:8px 0; background:rgba(56,189,248,.04); font-size:13px; }
+  .source .head { display:flex; justify-content:space-between; color:var(--muted); font-size:11px; margin-bottom:4px; }
+  pre { background:#0b1220; padding:10px; border-radius:6px; font-size:12px; overflow:auto; color:#cbd5e1; }
+  .grid { display:grid; grid-template-columns: 1fr 1fr; gap:14px; }
+  @media (max-width:780px) { .grid { grid-template-columns:1fr; } }
+  .hidden { display:none; }
+  .spinner { display:inline-block; width:14px; height:14px; border:2px solid #cbd5e1; border-top-color:transparent; border-radius:50%; animation:spin 1s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Healthcare RAG Demo</h1>
+  <div class="sub">Strict grounding + citation-required answers over 5 healthcare reference docs.</div>
+</header>
+<main>
+  <div class="ask-row">
+    <input id="q" type="text" placeholder="Ask about diabetes, hypertension, asthma, COVID-19, or cholesterol..." />
+    <button id="go">Ask</button>
+  </div>
+  <div class="examples">
+    <button data-q="What are the major risk factors for type 2 diabetes?">risk factors for type 2 diabetes</button>
+    <button data-q="What is the difference between LDL and HDL cholesterol?">LDL vs HDL</button>
+    <button data-q="What are first-line medications for asthma quick relief?">asthma quick relief meds</button>
+    <button data-q="What blood pressure reading defines stage 2 hypertension?">stage 2 hypertension</button>
+    <button data-q="Who is at risk for severe COVID-19?">severe COVID-19 risk</button>
+    <button data-q="What is the capital of France?">out-of-scope (should abstain)</button>
+  </div>
+
+  <div id="result" class="hidden">
+    <div class="card">
+      <h3>Answer <span id="status" class="badge"></span></h3>
+      <div id="answer" class="answer"></div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>Validation (LLM-as-judge)</h3>
+        <pre id="validation"></pre>
+      </div>
+      <div class="card">
+        <h3>Citation Check</h3>
+        <pre id="citations"></pre>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Retrieved Sources</h3>
+      <div id="sources"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+async function ask(question) {
+  $('result').classList.remove('hidden');
+  $('status').className = 'badge warn';
+  $('status').innerHTML = '<span class="spinner"></span> thinking';
+  $('answer').textContent = '';
+  $('validation').textContent = '';
+  $('citations').textContent = '';
+  $('sources').innerHTML = '';
+  $('go').disabled = true;
+  try {
+    const r = await fetch('/ask', {
+      method:'POST', headers:{'content-type':'application/json'},
+      body: JSON.stringify({question})
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const data = await r.json();
+    render(data);
+  } catch (e) {
+    $('status').className = 'badge bad';
+    $('status').textContent = 'error';
+    $('answer').textContent = String(e);
+  } finally {
+    $('go').disabled = false;
+  }
+}
+
+function render(d) {
+  $('answer').textContent = d.answer;
+  if (d.abstained) {
+    $('status').className = 'badge warn';
+    $('status').textContent = 'abstained (no evidence)';
+  } else if (d.validation.grounded === true && d.citation_check.all_valid) {
+    $('status').className = 'badge good';
+    $('status').textContent = 'grounded';
+  } else if (d.validation.grounded === false) {
+    $('status').className = 'badge bad';
+    $('status').textContent = 'ungrounded claims detected';
+  } else {
+    $('status').className = 'badge warn';
+    $('status').textContent = 'check validator output';
+  }
+  $('validation').textContent = JSON.stringify(d.validation, null, 2);
+  $('citations').textContent = JSON.stringify(d.citation_check, null, 2);
+  $('sources').innerHTML = d.sources.map((s, i) => `
+    <div class="source">
+      <div class="head"><span>[${i+1}] ${s.source}</span><span>cosine ${s.score}</span></div>
+      <div>${s.snippet.replace(/</g,'&lt;')}</div>
+    </div>
+  `).join('') || '<div style="color:var(--muted)">no sources retrieved</div>';
+}
+
+$('go').onclick = () => { const q = $('q').value.trim(); if (q) ask(q); };
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter') $('go').click(); });
+document.querySelectorAll('.examples button').forEach(b => {
+  b.onclick = () => { $('q').value = b.dataset.q; ask(b.dataset.q); };
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+# High Cholesterol
+
+Cholesterol is a waxy, fat-like substance found in all cells of the body and is essential for producing hormones, vitamin D, and substances that help digest food. The body produces all the cholesterol it needs, but cholesterol is also obtained from animal-based foods. High cholesterol, or hypercholesterolemia, occurs when there is too much cholesterol in the blood, increasing the risk of heart disease and stroke.
+
+Cholesterol is carried through the bloodstream by lipoproteins. Low-density lipoprotein (LDL) is often called "bad" cholesterol because high levels lead to a buildup of plaque in the arteries. High-density lipoprotein (HDL) is called "good" cholesterol because it carries cholesterol back to the liver for removal. Optimal levels are LDL below 100 mg/dL, HDL 60 mg/dL or higher, total cholesterol below 200 mg/dL, and triglycerides below 150 mg/dL.
+
+High cholesterol typically has no symptoms and is detected only through a blood test called a lipid panel or lipid profile. Adults aged 20 and older should have their cholesterol checked every 4 to 6 years, with more frequent testing for those at higher risk. Children should be screened once between ages 9 and 11 and again between ages 17 and 21.
+
+Risk factors include a diet high in saturated and trans fats, lack of physical activity, smoking, obesity, type 2 diabetes, hypothyroidism, family history of high cholesterol or early heart disease, and age (cholesterol tends to rise with age). Familial hypercholesterolemia is a genetic disorder that causes very high LDL levels from birth and significantly increases the risk of premature heart disease.
+
+Treatment begins with lifestyle changes: a heart-healthy diet emphasizing vegetables, fruits, whole grains, lean proteins, and healthy fats from sources such as olive oil, nuts, and fatty fish; regular aerobic exercise of at least 150 minutes per week; weight loss when appropriate; smoking cessation; and limiting alcohol. When lifestyle changes are insufficient, statins (such as atorvastatin and rosuvastatin) are the most commonly prescribed medications. Other options include ezetimibe, PCSK9 inhibitors, bile acid sequestrants, and fibrates for high triglycerides.

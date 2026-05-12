@@ -1,0 +1,11 @@
+# COVID-19
+
+COVID-19 is a respiratory illness caused by the SARS-CoV-2 coronavirus, first identified in late 2019. The virus spreads primarily through respiratory droplets and aerosols produced when an infected person coughs, sneezes, talks, or breathes. Transmission can also occur through contact with contaminated surfaces, though this is less common. The incubation period typically ranges from 2 to 14 days, with most people developing symptoms within 5 days of exposure.
+
+Common symptoms include fever or chills, cough, shortness of breath or difficulty breathing, fatigue, muscle or body aches, headache, new loss of taste or smell, sore throat, congestion or runny nose, nausea or vomiting, and diarrhea. Symptoms range from mild to severe, and some infected individuals remain asymptomatic while still being able to transmit the virus to others.
+
+Risk factors for severe COVID-19 include age over 65, obesity, type 2 diabetes, chronic lung disease, heart conditions, weakened immune system, chronic kidney disease, and pregnancy. Severe disease can lead to pneumonia, acute respiratory distress syndrome (ARDS), blood clots, multi-organ failure, and death. Long COVID, defined as symptoms persisting four weeks or more after initial infection, affects approximately 10 to 30 percent of non-hospitalized cases.
+
+Prevention measures include vaccination with mRNA vaccines such as Pfizer-BioNTech and Moderna or protein subunit vaccines such as Novavax, wearing well-fitted masks in high-risk settings, improving indoor ventilation, frequent hand washing, and physical distancing during community transmission surges. The CDC recommends staying up to date with COVID-19 vaccines including annual updated boosters for everyone 6 months and older.
+
+Treatment depends on disease severity. Outpatient treatment for high-risk individuals includes oral antivirals such as nirmatrelvir-ritonavir (Paxlovid) and molnupiravir, which must be started within 5 days of symptom onset. Hospitalized patients may receive remdesivir, dexamethasone for those requiring supplemental oxygen, and tocilizumab or baricitinib for severe inflammation. Supportive care including oxygen therapy and mechanical ventilation is used for the most severe cases.

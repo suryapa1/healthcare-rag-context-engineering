@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Healthcare RAG — Context Engineering & Validation</title>
+<style>
+  :root {
+    --bg:#0b1220; --panel:#111a2e; --ink:#e2e8f0; --muted:#94a3b8;
+    --good:#22c55e; --bad:#ef4444; --warn:#f59e0b; --accent:#38bdf8;
+    --code-bg:#0a1224;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); font-family: -apple-system, system-ui, "Segoe UI", sans-serif; }
+  .deck { height:100vh; overflow:hidden; }
+  .slide {
+    width:100vw; height:100vh; padding:5vh 6vw; display:none;
+    flex-direction:column; justify-content:flex-start;
+  }
+  .slide.active { display:flex; }
+  .slide h1 { font-size:42px; margin:0 0 8px; line-height:1.1; }
+  .slide h2 { font-size:28px; margin:0 0 24px; color:var(--accent); font-weight:600; }
+  .slide h3 { font-size:18px; margin:18px 0 8px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+  .slide p, .slide li { font-size:18px; line-height:1.55; }
+  .slide ul { padding-left:22px; }
+  .slide li { margin-bottom:8px; }
+  code { font-family: "SF Mono", Menlo, monospace; background:var(--code-bg); padding:1px 6px; border-radius:4px; font-size:.92em; color:#fbbf24; }
+  pre {
+    background:var(--code-bg); padding:14px 16px; border-radius:8px;
+    overflow:auto; font-size:13px; line-height:1.5; border:1px solid #1e293b;
+  }
+  pre code { background:none; padding:0; color:#cbd5e1; }
+  .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+  .grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:18px; }
+  .card { background:var(--panel); border:1px solid #1e293b; border-radius:10px; padding:18px; }
+  .card h4 { margin:0 0 8px; color:var(--accent); font-size:15px; }
+  .badge { display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600; }
+  .badge.good { background:rgba(34,197,94,.15); color:var(--good); }
+  .badge.bad  { background:rgba(239,68,68,.15); color:var(--bad); }
+  .badge.warn { background:rgba(245,158,11,.15); color:var(--warn); }
+  .nav {
+    position:fixed; bottom:18px; right:24px; display:flex; gap:6px;
+    align-items:center; color:var(--muted); font-size:13px;
+  }
+  .nav button {
+    background:#1e293b; color:var(--ink); border:0; padding:8px 12px;
+    border-radius:6px; cursor:pointer; font-size:13px;
+  }
+  .nav button:hover { background:#334155; }
+  .progress {
+    position:fixed; top:0; left:0; height:3px; background:var(--accent);
+    transition:width .25s;
+  }
+  .title-slide { justify-content:center; align-items:center; text-align:center; }
+  .title-slide h1 { font-size:56px; margin-bottom:18px; }
+  .title-slide .tagline { font-size:22px; color:var(--muted); max-width:720px; }
+  .arch {
+    background:var(--panel); border:1px solid #1e293b; border-radius:10px;
+    padding:22px; font-family:"SF Mono",Menlo,monospace; font-size:13px;
+    white-space:pre; line-height:1.45; overflow:auto; color:#cbd5e1;
+  }
+  .pill { display:inline-block; padding:2px 8px; border-radius:6px; background:#1e293b; color:var(--muted); font-size:12px; margin-right:6px; }
+  .lg { font-size:22px; }
+  .quote { font-style:italic; color:var(--muted); border-left:3px solid var(--accent); padding-left:14px; }
+  .footer { position:fixed; bottom:18px; left:24px; color:var(--muted); font-size:12px; }
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid #1e293b; }
+  th { color:var(--accent); font-weight:600; }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+  <!-- 1 -->
+  <section class="slide title-slide active">
+    <h1>Healthcare RAG</h1>
+    <div class="tagline">A simple <b>context engineering</b> + <b>validation</b> pattern that keeps LLM answers grounded in retrieved evidence.</div>
+    <div style="margin-top:28px; color:var(--muted); font-size:14px;">FastAPI · Gemini 2.5 Flash · TF-IDF · ~200 lines</div>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide">
+    <h2>The problem</h2>
+    <p class="lg">LLMs answering healthcare questions from parametric memory <b>hallucinate confidently</b>: wrong dosages, invented citations, mixed-up conditions.</p>
+    <h3>What we want</h3>
+    <ul>
+      <li><b>Evidence-grounded</b> answers (every claim traceable to a source)</li>
+      <li><b>Explicit abstention</b> when the corpus doesn't cover the question</li>
+      <li><b>Programmatic verification</b> — not "trust the model"</li>
+    </ul>
+    <h3>Constraint</h3>
+    <p>Stay simple enough to demo end-to-end in 5 minutes. No vector DB, no agent framework, no extra infra.</p>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide">
+    <h2>Architecture</h2>
+    <div class="arch">
+┌─────────────┐    ┌──────────────┐    ┌──────────────┐    ┌──────────────┐
+│  Question   │───▶│  TF-IDF      │───▶│  Context     │───▶│   Gemini     │
+│             │    │  Retriever   │    │  Engineering │    │  Generator   │
+└─────────────┘    └──────────────┘    │   (prompt)   │    └──────┬───────┘
+                          │            └──────────────┘           │
+                          │                                       ▼
+                          │           ┌──────────────────────────────────┐
+                          │           │  Layer 1: Citation Check (regex) │
+                          │           └─────────────┬────────────────────┘
+                          │                         ▼
+                          │           ┌──────────────────────────────────┐
+                          └──────────▶│  Layer 2: LLM-as-Judge           │
+                                      │  (Gemini JSON mode)              │
+                                      └─────────────┬────────────────────┘
+                                                    ▼
+                                      ┌──────────────────────────────────┐
+                                      │  Answer + Sources + Validation   │
+                                      └──────────────────────────────────┘
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide">
+    <h2>The stack — and why each piece</h2>
+    <table>
+      <tr><th>Layer</th><th>Choice</th><th>Why</th></tr>
+      <tr><td>API</td><td><code>FastAPI</code> + Uvicorn</td><td>Free OpenAPI docs, async, tiny</td></tr>
+      <tr><td>Corpus</td><td>5 markdown docs</td><td>Diabetes, hypertension, asthma, COVID-19, cholesterol</td></tr>
+      <tr><td>Chunking</td><td>Paragraph split</td><td>Transparent, debuggable in head</td></tr>
+      <tr><td>Retrieval</td><td><b>TF-IDF</b> + cosine</td><td>No model download; explainable</td></tr>
+      <tr><td>Generation</td><td><b>Gemini 2.5 Flash</b></td><td>Fast, cheap, free tier</td></tr>
+      <tr><td>Validation</td><td>Regex + LLM-judge</td><td>Two layers = belt and suspenders</td></tr>
+    </table>
+    <p style="margin-top:18px; color:var(--muted);">TF-IDF picked deliberately so the retrieval is explainable on one slide. Embeddings are a one-line swap when needed.</p>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide">
+    <h2>Context engineering — three concrete moves</h2>
+    <div class="grid-3">
+      <div class="card">
+        <h4>1. Retrieval scoping</h4>
+        <p style="font-size:15px;">Only top-K chunks above similarity threshold reach the prompt. If nothing clears the bar, API returns abstention <b>without calling the LLM</b>.</p>
+      </div>
+      <div class="card">
+        <h4>2. Structured prompt</h4>
+        <p style="font-size:15px;">Number every chunk. Force <code>[N]</code> citation after every claim. Mandate an <b>exact</b> abstention string the API can detect.</p>
+      </div>
+      <div class="card">
+        <h4>3. No-leak rule</h4>
+        <p style="font-size:15px;">Explicit "do NOT use outside medical knowledge". Removes the model's incentive to fill gaps from training data.</p>
+      </div>
+    </div>
+    <h3 style="margin-top:30px;">The prompt skeleton</h3>
+<pre><code>STRICT RULES:
+1. Answer ONLY using facts that appear in the numbered SOURCES below.
+2. Cite the source number after every factual claim, like "...statins lower LDL [3]."
+3. If the SOURCES do not contain enough info, respond EXACTLY:
+   "I don't have enough evidence in the provided sources to answer this question."
+4. Do NOT use any outside medical knowledge.
+
+SOURCES:
+[1] (diabetes) Major risk factors include being overweight or obese...
+[2] (diabetes) Common symptoms of type 2 diabetes include...
+
+QUESTION: {user question}</code></pre>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide">
+    <h2>Validation layer — two layers, on purpose</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h4>Layer 1 · Citation check <span class="pill">deterministic</span></h4>
+        <p style="font-size:15px;">Regex extracts every <code>[N]</code> from the answer. Each <b>must</b> map to a retrieved chunk. Cost: ~0.</p>
+        <p style="font-size:13px; color:var(--muted);">Catches: invented citations, off-by-one errors, citations to sources that weren't actually retrieved.</p>
+      </div>
+      <div class="card">
+        <h4>Layer 2 · LLM-as-judge <span class="pill">semantic</span></h4>
+        <p style="font-size:15px;">Second Gemini call with <code>response_mime_type="application/json"</code> returns:</p>
+<pre style="margin-top:8px;"><code>{
+  "grounded": true | false,
+  "unsupported_claims": ["..."],
+  "reasoning": "..."
+}</code></pre>
+      </div>
+    </div>
+    <p style="margin-top:24px;" class="quote">Why both? LLM-as-judge can be wrong about itself. Citation regex is the safety net that doesn't lie.</p>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide">
+    <h2>Live result — in-corpus question</h2>
+    <p><b>Q:</b> What are the major risk factors for type 2 diabetes?</p>
+    <p><b>A:</b> <span class="badge good">grounded</span> <span style="font-size:15px;">Major risk factors include being overweight or obese, physical inactivity, and a family history of diabetes [1]. Age over 45, history of gestational diabetes, and certain ethnic backgrounds also increase risk [1]. High blood pressure and abnormal cholesterol levels significantly increase risk [1].</span></p>
+    <div class="grid-2" style="margin-top:16px;">
+      <div class="card">
+        <h4>Top source</h4>
+        <p style="font-size:13px; font-family:monospace;">diabetes#p2 — cosine <b>0.305</b></p>
+      </div>
+      <div class="card">
+        <h4>Validation</h4>
+<pre style="margin:0;"><code>{
+  "grounded": true,
+  "unsupported_claims": [],
+  "reasoning": "All claims supported by [1]."
+}</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide">
+    <h2>Live result — out-of-scope (the punchline)</h2>
+    <p><b>Q:</b> What is the capital of France?</p>
+    <p><b>A:</b> <span class="badge warn">abstained</span> <span style="font-size:15px;">"I don't have enough evidence in the provided sources to answer this question."</span></p>
+    <div class="grid-2" style="margin-top:16px;">
+      <div class="card">
+        <h4>What happened</h4>
+        <ul style="font-size:14px;">
+          <li>Retrieval threshold = 0.05</li>
+          <li>No chunk cleared the bar</li>
+          <li>API returned canned abstention</li>
+          <li><b>Zero LLM calls made</b></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Why this matters</h4>
+        <p style="font-size:14px;">The retrieval threshold is a <b>cost gate</b> and a <b>safety gate</b>. The system literally cannot hallucinate on questions the corpus doesn't cover — the LLM never sees them.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section class="slide">
+    <h2>What changes when you scale</h2>
+    <table>
+      <tr><th>Swap</th><th>Effort</th><th>Tradeoff</th></tr>
+      <tr><td>TF-IDF → sentence-transformers</td><td>1 line</td><td>Better semantic recall · ~90 MB download</td></tr>
+      <tr><td>Gemini → OpenAI / Claude / Llama</td><td>~5 lines</td><td>Same contract, different latency/cost</td></tr>
+      <tr><td>In-memory matrix → Chroma / FAISS</td><td>~30 lines</td><td>Persists; supports millions of docs</td></tr>
+      <tr><td>LLM-judge → fact-extract + NLI</td><td>~50 lines</td><td>Drops the 2nd LLM call; adds a model</td></tr>
+      <tr><td>Add reranker (Cohere / cross-encoder)</td><td>~20 lines</td><td>Better top-K precision; one extra call</td></tr>
+    </table>
+    <p style="margin-top:18px; color:var(--muted);">Every dial is independent. The validation layer doesn't care which retriever or which LLM is upstream.</p>
+  </section>
+
+  <!-- 10 -->
+  <section class="slide title-slide">
+    <h1 style="font-size:42px;">Recap</h1>
+    <div style="text-align:left; max-width:780px; margin-top:8px;">
+      <ul class="lg" style="line-height:1.7;">
+        <li><b>Context engineering</b> = shape the input so good behavior is the easy path.</li>
+        <li><b>Threshold-gated retrieval</b> means out-of-scope questions never reach the LLM.</li>
+        <li><b>Two-layer validation</b> (regex + judge) catches both invented citations and unsupported claims.</li>
+        <li><b>Simple stack</b> — FastAPI, TF-IDF, Gemini, ~200 LoC — is enough to demo the pattern end-to-end.</li>
+      </ul>
+    </div>
+    <div style="margin-top:36px; color:var(--muted);">Repo · README · live demo at <code>localhost:8000</code></div>
+  </section>
+
+</div>
+
+<div class="footer">← / → or Space to navigate</div>
+<div class="nav">
+  <span id="counter">1 / 10</span>
+  <button onclick="prev()">←</button>
+  <button onclick="next()">→</button>
+</div>
+
+<script>
+const slides = document.querySelectorAll('.slide');
+let i = 0;
+function show(n) {
+  i = Math.max(0, Math.min(slides.length-1, n));
+  slides.forEach((s, idx) => s.classList.toggle('active', idx === i));
+  document.getElementById('counter').textContent = `${i+1} / ${slides.length}`;
+  document.getElementById('progress').style.width = `${((i+1)/slides.length)*100}%`;
+}
+function next() { show(i+1); }
+function prev() { show(i-1); }
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { next(); e.preventDefault(); }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { prev(); e.preventDefault(); }
+  else if (e.key === 'Home') { show(0); }
+  else if (e.key === 'End') { show(slides.length-1); }
+});
+show(0);
+</script>
+</body>
+</html>
